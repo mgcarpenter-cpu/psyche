@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Test chat · Sussuri</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="/site.css?v=20261124a">
+<style>
+  /* The private test page (27 Nov 2026). Not linked from anywhere. The chat column, messages and typing box
+     are the main Chat's: one centred column at most 860px wide, .s-sus / .s-you messages, the shared .s-box. */
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{background:#000;color:#fff;font-family:var(--font-jost);font-weight:300;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;height:100dvh;overflow:hidden;}
+  .top{flex:0 0 auto;display:flex;align-items:center;gap:24px;height:64px;padding:0 36px;border-bottom:1px solid var(--s-rule);}
+  .top .wm{font-family:'Poiret One',var(--font-jost);font-size:26px;letter-spacing:.12em;line-height:1;}
+  .top .lab{font-family:var(--font-mono);font-size:var(--s-lab);letter-spacing:.14em;text-transform:uppercase;color:var(--s-label);}
+  main{flex:1;min-height:0;display:flex;justify-content:center;overflow:hidden;}
+  .frame{width:100%;max-width:860px;display:none;flex-direction:column;min-height:0;padding:0 36px 40px;}
+  .frame.on{display:flex;}
+  .scroll{overflow-y:auto;scrollbar-width:none;} .scroll::-webkit-scrollbar{display:none;}
+
+  /* first screen and feedback screen */
+  .form{padding-top:64px;gap:22px;}
+  .form .fl,.q{display:block;font-family:var(--font-mono);font-size:var(--s-lab);letter-spacing:.14em;text-transform:uppercase;color:var(--s-label);margin-bottom:10px;}
+  .q{color:#fff;font-family:var(--font-jost);font-size:var(--s-read);letter-spacing:0;text-transform:none;line-height:1.4;margin-bottom:14px;}
+  .in,.ta{width:100%;background:#000;border:1px solid var(--s-border);border-radius:8px;color:#fff;font-family:var(--font-jost);font-weight:300;font-size:20px;line-height:1.5;padding:12px 16px;outline:none;}
+  .in{max-width:420px;height:54px;} .ta{min-height:104px;resize:vertical;display:block;}
+  .in:focus,.ta:focus{border-color:#fff;outline:0 !important;}
+  .small{font-size:var(--s-small);line-height:1.5;color:var(--s-label);max-width:560px;}
+  .err{font-size:var(--s-small);color:#fff;min-height:1.5em;}
+  .row{display:flex;flex-wrap:wrap;gap:10px;}
+  .pick{min-height:46px;padding:0 18px;background:transparent;border:1px solid var(--s-border);border-radius:8px;color:var(--s-text2);font-family:var(--font-jost);font-weight:300;font-size:17px;cursor:pointer;}
+  .pick[aria-pressed="true"]{background:#fff;border-color:#fff;color:#000;font-weight:400;}
+  .tick{display:flex;align-items:flex-start;gap:14px;font-size:var(--s-read);line-height:1.4;cursor:pointer;}
+  .tick input{flex:0 0 auto;appearance:none;-webkit-appearance:none;width:26px;height:26px;margin-top:1px;border:1px solid #fff;border-radius:4px;background:#000;cursor:pointer;}
+  .tick input:checked{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4'%3E%3Cpolyline points='5,12.500 10,17.500 19,7'/%3E%3C/svg%3E") center/20px no-repeat;}
+  .s-btn:disabled{opacity:.5;cursor:default;}
+  .linkbtn{background:none;border:0;padding:12px 0;color:var(--s-label);font-family:var(--font-mono);font-size:var(--s-lab);letter-spacing:.14em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;cursor:pointer;}
+  .thanks{font-family:'Poiret One',var(--font-jost);font-size:40px;letter-spacing:.04em;line-height:1.2;padding-top:96px;}
+
+  /* the chat */
+  .thread{flex:1;min-height:0;overflow-y:auto;padding:64px 0 40px;display:flex;flex-direction:column;gap:22px;scrollbar-width:none;}
+  .thread::-webkit-scrollbar{display:none;}
+  .thread .wait{font-family:var(--font-mono);font-size:var(--s-lab);letter-spacing:.14em;text-transform:uppercase;color:var(--s-label);}
+  .thread .sup{align-self:flex-start;margin-top:-4px;}
+  .composer{flex:0 0 auto;display:flex;flex-direction:column;gap:10px;}
+  .above{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:38px;}
+  .fin{height:38px;padding:0 14px;background:transparent;border:1px solid var(--s-border);border-radius:8px;color:#fff;font-family:var(--font-jost);font-weight:500;font-size:11px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;margin-left:auto;white-space:nowrap;}
+  .paused{display:none;align-items:center;gap:14px;font-size:var(--s-small);color:var(--s-text2);}
+  .paused.on{display:flex;}
+  .paused button{padding:10px 0;}
+
+  @media (max-width:1023px){
+    .top{height:56px;padding:0 20px;} .top .wm{font-size:24px;}
+    .frame{padding:0 20px 20px;}
+    .form{padding-top:36px;}
+    .thread{padding:32px 0 30px;}
+    .in,.ta{font-size:17px;} .in{max-width:none;}
+    .pick{font-size:16px;padding:0 14px;}
+    .thanks{font-size:30px;padding-top:64px;}
+    #enter,#send{width:100%;}
+    .above{flex-wrap:wrap;gap:4px 16px;} .paused{flex:1 0 100%;white-space:nowrap;}
+  }
+</style>
+</head>
+<body>
+<header class="top"><span class="wm">Sussuri</span><span class="lab">Test chat</span></header>
+<main>
+
+  <!-- 1. passcode and first name -->
+  <form class="frame form scroll on" id="gate" autocomplete="off">
+    <div><label class="fl" for="pc">Passcode</label><input class="in" id="pc" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div><label class="fl" for="fn">First name</label><input class="in" id="fn" type="text" maxlength="40" autocomplete="off">
+      <p class="small" style="margin-top:14px">This is a test of a new Sussuri chat. Your chat is private. Mark will not see it unless you choose to share it at the end.</p></div>
+    <div><button class="s-btn" id="enter" type="submit">Begin</button><p class="err" id="gateErr" role="alert" style="margin-top:12px"></p></div>
+  </form>
+
+  <!-- 2. the chat -->
+  <div class="frame" id="chat">
+    <div class="thread" id="thread" aria-live="polite"></div>
+    <div class="composer">
+      <div class="above">
+        <div class="paused" id="paused"><span>The chat is paused.</span><button class="linkbtn" id="carry" type="button">Carry on</button></div>
+        <button class="fin" id="finish" type="button">Finish and give feedback</button>
+      </div>
+      <div id="box"></div>
+    </div>
+  </div>
+
+  <!-- 3. feedback -->
+  <form class="frame form scroll" id="fb">
+    <p class="small" id="limitLine" hidden style="color:#fff;font-size:var(--s-read)">That&rsquo;s all for this test today. Thank you for trying it.</p>
+    <div><p class="q">Did you leave clearer than you came?</p>
+      <div class="row" id="clearer" role="group" aria-label="Did you leave clearer than you came?">
+        <button class="pick" type="button" data-v="1">Not at all</button><button class="pick" type="button" data-v="2">A little</button><button class="pick" type="button" data-v="3">Somewhat</button><button class="pick" type="button" data-v="4">Clearer</button><button class="pick" type="button" data-v="5">Much clearer</button>
+      </div></div>
+    <div><label class="q" for="useful">What was the most useful moment?</label><textarea class="ta" id="useful" maxlength="4000"></textarea></div>
+    <div><label class="q" for="off">Was there a moment it felt off, robotic or annoying?</label><textarea class="ta" id="off" maxlength="4000"></textarea></div>
+    <div><p class="q">Would you use it again?</p>
+      <div class="row" id="again" role="group" aria-label="Would you use it again?">
+        <button class="pick" type="button" data-v="Yes">Yes</button><button class="pick" type="button" data-v="Maybe">Maybe</button><button class="pick" type="button" data-v="No">No</button>
+      </div></div>
+    <label class="tick"><input type="checkbox" id="share"><span>Mark can read this chat, to help make Sussuri better.</span></label>
+    <div style="padding-bottom:40px"><button class="s-btn" id="send" type="submit">Send</button>
+      <p class="err" id="fbErr" role="alert" style="margin-top:12px"></p>
+      <button class="linkbtn" id="back" type="button">Back to the chat</button></div>
+  </form>
+
+  <!-- 4. thank you -->
+  <div class="frame" id="done"><p class="thanks">Thank you. That really helps.</p></div>
+</main>
+
+<script src="/site-chatbox.js?v=20261124a"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var OPEN = "I'm Sussuri, an AI. I can take in what's going on for you, help you see it clearly, and offer what may help. What's on your mind?";   // Part 2 of the prompt, word for word
+  var PER_CHAT = 60;
+  // Everything about this chat lives in this page's memory only. Closing or reloading the page forgets it.
+  var pass = '', name = '', msgs = [], sent = 0, busy = false, over = false, wait = null;
+
+  function show(id) { ['gate', 'chat', 'fb', 'done'].forEach(function (s) { $(s).classList.toggle('on', s === id); }); }
+  function api(body) {
+    body.passcode = pass;
+    return fetch('/api/try', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (d) { d.status = r.status; return d; }); });
+  }
+
+  // ---- first screen ----
+  $('gate').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var p = $('pc').value.trim(), n = $('fn').value.trim();
+    if (!p) { $('gateErr').textContent = 'Please type the passcode.'; return; }
+    if (!n) { $('gateErr').textContent = 'Please type your first name.'; return; }
+    pass = p; $('enter').disabled = true; $('gateErr').textContent = '';
+    api({ action: 'enter' }).then(function (d) {
+      if (!d.ok) { $('gateErr').textContent = d.error || 'That passcode is not right.'; return; }
+      name = n; start();
+    }).catch(function () { $('gateErr').textContent = 'Could not connect. Please try again.'; })
+      .then(function () { $('enter').disabled = false; });
+  });
+
+  // ---- the chat ----
+  var thread = $('thread');
+  var box = sussuriBox.mount($('box'), { placeholder: 'Ask anything…', onSend: send });
+  function start() {
+    show('chat');
+    msgs = [{ role: 'assistant', content: OPEN }];   // Sussuri speaks first
+    sussuriBox.msg(thread, 'sus', OPEN);
+    box.focus();
+  }
+  function waiting(on) {
+    if (wait) { wait.remove(); wait = null; }
+    if (on) { wait = document.createElement('div'); wait.className = 'wait'; wait.textContent = 'Reflecting'; thread.appendChild(wait); thread.scrollTop = thread.scrollHeight; }
+  }
+  function limit() { over = true; box.off(true); $('limitLine').hidden = false; $('back').hidden = true; show('fb'); }
+  function pause(on) { box.off(on || over); $('paused').classList.toggle('on', on); if (!on && !over) box.focus(); }
+  $('carry').addEventListener('click', function () { pause(false); });
+
+  function send(text) {
+    if (busy || over) return;
+    if (sent >= PER_CHAT) { limit(); return; }
+    busy = true; box.busy(true);
+    sussuriBox.msg(thread, 'you', text);
+    msgs.push({ role: 'user', content: text }); sent++;
+    waiting(true);
+    api({ action: 'chat', name: name, messages: msgs }).then(function (d) {
+      waiting(false);
+      if (d.limit) { msgs.pop(); sent--; limit(); return; }
+      if (!d.reply) { msgs.pop(); sent--; thread.lastChild && thread.lastChild.remove(); box.set(text); sussuriBox.msg(thread, 'sus', '(' + (d.error || 'Sussuri could not answer just now.') + ' Try again.)').className += ' fail'; return; }
+      Array.prototype.forEach.call(thread.querySelectorAll('.fail'), function (x) { x.remove(); });
+      // the note stays in what is sent back to Sussuri next turn; only the reply without it is ever shown
+      msgs.push({ role: 'assistant', content: d.raw || d.reply });
+      sussuriBox.msg(thread, 'sus', d.reply);
+      if (d.support) {
+        var a = document.createElement('a'); a.className = 's-btn o sup'; a.href = '/urgent'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Find support';
+        thread.appendChild(a); thread.scrollTop = thread.scrollHeight;
+        pause(true);
+      }
+    }).catch(function () {
+      waiting(false); msgs.pop(); sent--; thread.lastChild && thread.lastChild.remove(); box.set(text);
+      sussuriBox.msg(thread, 'sus', '(Could not connect. Try again.)').className += ' fail';
+    }).then(function () { busy = false; box.busy(false); });
+  }
+
+  // ---- feedback ----
+  var ans = { clearer: null, again: null };
+  ['clearer', 'again'].forEach(function (g) {
+    $(g).addEventListener('click', function (e) {
+      var b = e.target.closest('.pick'); if (!b) return;
+      ans[g] = g === 'clearer' ? +b.dataset.v : b.dataset.v;
+      Array.prototype.forEach.call($(g).children, function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+    });
+  });
+  $('finish').addEventListener('click', function () { if (!busy) show('fb'); });
+  $('back').addEventListener('click', function () { show('chat'); });
+  $('fb').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var share = $('share').checked;
+    var body = { action: 'feedback', name: name, clearer: ans.clearer, useful: $('useful').value, off: $('off').value, again: ans.again, count: sent, share: share };
+    if (share) body.chat = msgs;   // the chat leaves this page only when the box is ticked
+    $('send').disabled = true; $('fbErr').textContent = '';
+    api(body).then(function (d) {
+      if (!d.ok) { $('fbErr').textContent = d.error || 'That did not send. Please try again.'; $('send').disabled = false; return; }
+      msgs = []; show('done');
+    }).catch(function () { $('fbErr').textContent = 'That did not send. Please try again.'; $('send').disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>

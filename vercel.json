@@ -49,6 +49,9 @@
     },
     "api/gift-image.js": {
       "includeFiles": "{fonts/**,gift-card.js,meditation-sessions.js}"
+    },
+    "api/try.js": {
+      "maxDuration": 60
     }
   },
   "rewrites": [

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Test feedback · Sussuri</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="/site.css?v=20261124a">
+<style>
+  /* Mark's private page for the test chat's feedback (27 Nov 2026). Behind the same passcode as /try. */
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:#000;color:#fff;font-family:var(--font-jost);font-weight:300;-webkit-font-smoothing:antialiased;min-height:100dvh;}
+  .top{display:flex;align-items:center;gap:24px;height:64px;padding:0 36px;border-bottom:1px solid var(--s-rule);}
+  .top .wm{font-family:'Poiret One',var(--font-jost);font-size:26px;letter-spacing:.12em;line-height:1;}
+  .lab{font-family:var(--font-mono);font-size:var(--s-lab);letter-spacing:.14em;text-transform:uppercase;color:var(--s-label);}
+  main{max-width:860px;margin:0 auto;padding:48px 36px 80px;}
+  .in{width:100%;max-width:420px;height:54px;background:#000;border:1px solid var(--s-border);border-radius:8px;color:#fff;font-family:var(--font-jost);font-weight:300;font-size:20px;padding:12px 16px;outline:none;display:block;margin:10px 0 22px;}
+  .in:focus{border-color:#fff;outline:0 !important;}
+  .err{font-size:var(--s-small);min-height:1.5em;margin-top:12px;}
+  .sum{font-size:var(--s-read);color:var(--s-text2);margin-bottom:28px;}
+  .item{border-top:1px solid var(--s-rule);padding:26px 0;}
+  .item .head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-bottom:14px;}
+  .item .nm{font-size:24px;font-weight:400;}
+  .item dl{display:grid;grid-template-columns:150px 1fr;gap:8px 18px;font-size:17px;line-height:1.5;}
+  .item dt{color:var(--s-label);} .item dd{color:#fff;white-space:pre-wrap;overflow-wrap:anywhere;}
+  .linkbtn{background:none;border:0;padding:12px 0 0;color:#fff;font-family:var(--font-mono);font-size:var(--s-lab);letter-spacing:.14em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;cursor:pointer;}
+  .nochat{margin-top:12px;font-size:var(--s-small);color:var(--s-label);}
+  #view .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:30px;}
+  #view .who{font-size:24px;font-weight:400;margin-bottom:6px;}
+  .conv{display:flex;flex-direction:column;gap:22px;}
+  .note{font-family:var(--font-mono);font-size:13px;line-height:1.6;color:#8a8a8a;white-space:pre-wrap;overflow-wrap:anywhere;border-left:1px solid var(--s-border);padding-left:14px;margin-bottom:-8px;}
+  .conv .s-sus{font-size:20px;} .conv .s-you{font-size:17px;}
+  [hidden]{display:none !important;}
+  @media (max-width:1023px){
+    .top{height:56px;padding:0 20px;} .top .wm{font-size:24px;}
+    main{padding:32px 20px 60px;} .in{max-width:none;}
+    .item dl{grid-template-columns:1fr;gap:2px;} .item dd{margin-bottom:10px;}
+  }
+</style>
+</head>
+<body>
+<header class="top"><span class="wm">Sussuri</span><span class="lab">Test feedback</span></header>
+<main>
+  <form id="gate" autocomplete="off">
+    <label class="lab" for="pc">Passcode</label>
+    <input class="in" id="pc" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button class="s-btn" id="enter" type="submit">Open</button>
+    <p class="err" id="gateErr" role="alert"></p>
+  </form>
+  <div id="list" hidden></div>
+  <div id="view" hidden></div>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var CLEARER = ['', 'Not at all', 'A little', 'Somewhat', 'Clearer', 'Much clearer'];
+  var rows = [];
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function when(s) { var d = new Date(s); return d.toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + d.toLocaleTimeString('en-NZ', { hour: 'numeric', minute: '2-digit' }); }
+  // one saved message, split into its hidden notes and what the person saw
+  function split(text) {
+    var notes = [], rest = String(text || '').replace(/<note>([\s\S]*?)<\/note>/gi, function (m, n) { notes.push(n.trim()); return ''; }).replace(/<note>([\s\S]*)$/i, function (m, n) { notes.push(n.trim()); return ''; });
+    return { note: notes.join('\n\n'), text: rest.replace(/<<[^>]*>>/g, '').trim(), support: /<<\s*SUPPORT\s*>>/i.test(text) };
+  }
+
+  $('gate').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var p = $('pc').value.trim(); if (!p) return;
+    $('enter').disabled = true; $('gateErr').textContent = '';
+    fetch('/api/try', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'list', passcode: p }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.rows) { $('gateErr').textContent = d.error || 'That passcode is not right.'; return; }
+        rows = d.rows; $('gate').hidden = true; drawList();
+      }).catch(function () { $('gateErr').textContent = 'Could not connect. Please try again.'; })
+      .then(function () { $('enter').disabled = false; });
+  });
+
+  function drawList() {
+    var box = $('list'); box.innerHTML = ''; box.hidden = false; $('view').hidden = true;
+    var shared = rows.filter(function (r) { return r.shared && r.chat; }).length;
+    box.appendChild(el('p', 'sum', rows.length ? rows.length + (rows.length === 1 ? ' person has' : ' people have') + ' sent feedback. ' + shared + ' shared the chat.' : 'No feedback yet.'));
+    rows.forEach(function (r, i) {
+      var it = el('div', 'item'), h = el('div', 'head'), dl = el('dl');
+      h.appendChild(el('span', 'nm', r.first_name || '(no name)')); h.appendChild(el('span', 'lab', when(r.created_at)));
+      h.appendChild(el('span', 'lab', r.messages + (r.messages === 1 ? ' message' : ' messages')));
+      it.appendChild(h);
+      [['Clearer?', CLEARER[r.clearer] || 'No answer'], ['Most useful', r.useful || 'No answer'], ['Felt off', r.off_moment || 'No answer'], ['Use it again?', r.again || 'No answer']]
+        .forEach(function (p) { dl.appendChild(el('dt', '', p[0])); dl.appendChild(el('dd', '', p[1])); });
+      it.appendChild(dl);
+      if (r.shared && r.chat) { var b = el('button', 'linkbtn', 'Open the chat'); b.type = 'button'; b.addEventListener('click', function () { drawChat(i); }); it.appendChild(b); }
+      else it.appendChild(el('p', 'nochat', 'Chat not shared.'));
+      box.appendChild(it);
+    });
+  }
+
+  function drawChat(i) {
+    var r = rows[i], v = $('view'); v.innerHTML = ''; v.hidden = false; $('list').hidden = true; window.scrollTo(0, 0);
+    var plain = ['Sussuri test chat: ' + (r.first_name || '(no name)') + ', ' + when(r.created_at), ''];
+    var bar = el('div', 'bar'), back = el('button', 'linkbtn', 'Back to the list'), copy = el('button', 's-btn o', 'Copy');
+    back.type = copy.type = 'button'; back.style.padding = '0';
+    back.addEventListener('click', function () { v.hidden = true; $('list').hidden = false; });
+    bar.appendChild(back); bar.appendChild(copy); v.appendChild(bar);
+    v.appendChild(el('p', 'who', r.first_name || '(no name)')); v.appendChild(el('p', 'lab', when(r.created_at))).style.marginBottom = '34px';
+    var conv = el('div', 'conv');
+    (r.chat || []).forEach(function (m) {
+      if (m.role === 'user') { conv.appendChild(el('div', 's-you', m.content)); plain.push((r.first_name || 'Person') + ': ' + m.content, ''); return; }
+      var s = split(m.content);
+      if (s.note) { conv.appendChild(el('div', 'note', s.note)); plain.push('[Hidden note]', s.note, ''); }
+      conv.appendChild(el('div', 's-sus', s.text + (s.support ? '  [Find support shown]' : '')));
+      plain.push('Sussuri: ' + s.text + (s.support ? ' [Find support shown]' : ''), '');
+    });
+    v.appendChild(conv);
+    copy.addEventListener('click', function () {
+      var t = plain.join('\n').trim();
+      function ok() { copy.textContent = 'Copied'; setTimeout(function () { copy.textContent = 'Copy'; }, 1600); }
+      function old() { var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); ok(); } catch (e) {} a.remove(); }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, old); else old();
+    });
+  }
+})();
+</script>
+</body>
+</html>
