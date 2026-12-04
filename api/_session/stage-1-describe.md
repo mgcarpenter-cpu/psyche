@@ -1,5 +1,8 @@
 label: Working out
 panel: What I've understood
+foot: Nothing is typed into a box. A change is always made by talking it through in the chat.
+nowtext: Working on this now
+nexttext: Not yet
 
 == rules ==
 Stage 1, Describe. You are gathering five answers, one question at a time, and you add nothing of your own. No teaching, no interpretation, no advice in this stage.

@@ -1,6 +1,9 @@
 label: The hold
 panel: What holds you there
 why: knowing how it works is not enough. This finds what keeps you there.
+foot: After the choice, Sussuri names the antidote in one line and you move to a short practice.
+nowtext: Looking at this now
+nexttext: Next
 
 == rules ==
 Stage 3, The hold. This is the main part of the session. People mostly understand what is going on and stay stuck in it anyway, so this stage finds what keeps them there.

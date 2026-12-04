@@ -4,82 +4,195 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
-<title>Chat session test · Sussuri</title>
+<title>Chat · Sussuri</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="/site.css?v=20261124a">
 <style>
   /* The four-stage chat session, private test page (4 Dec 2026). Not linked from anywhere.
-     FIRST PASS: the engine as plain chat, to try the wording. The drawn screen (tabs, side panel,
-     phone strip, white menu) is the next piece of work and replaces this layout. */
-  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-  html,body{height:100%;}
-  body{background:#000;color:#fff;font-family:var(--font-jost);font-weight:300;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;height:100dvh;overflow:hidden;}
-  .top{flex:0 0 auto;display:flex;align-items:center;gap:24px;height:64px;padding:0 36px;border-bottom:1px solid var(--s-rule);}
-  .top .wm{font-family:'Poiret One',var(--font-jost);font-size:26px;letter-spacing:.12em;line-height:1;}
-  .lab{font-family:var(--font-mono);font-size:var(--s-lab);letter-spacing:.14em;text-transform:uppercase;color:var(--s-label);}
-  main{flex:1;min-height:0;display:flex;justify-content:center;overflow:hidden;}
-  .frame{width:100%;max-width:860px;display:none;flex-direction:column;min-height:0;padding:0 36px 40px;}
-  .frame.on{display:flex;}
-  .form{padding-top:64px;gap:22px;}
-  .form .fl{display:block;margin-bottom:10px;}
-  .in{width:100%;max-width:420px;height:54px;background:#000;border:1px solid var(--s-border);border-radius:8px;color:#fff;font-family:var(--font-jost);font-weight:300;font-size:20px;padding:12px 16px;outline:none;}
-  .in:focus{border-color:#fff;outline:0 !important;}
-  .small{font-size:var(--s-small);line-height:1.5;color:var(--s-label);max-width:560px;}
-  .err{font-size:var(--s-small);color:#fff;min-height:1.5em;}
-  .s-btn:disabled{opacity:.5;cursor:default;}
-  .linkbtn{background:none;border:0;padding:10px 0;color:var(--s-label);font-family:var(--font-mono);font-size:var(--s-lab);letter-spacing:.14em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;cursor:pointer;}
+     One screen, four fixed regions: stage tabs (top bar), step heading, chat with the pinned card, side panel.
+     Sizes and shapes are from the drawn screens, "Sussuri Chat: the panel". The page only draws what the
+     server says the session looks like; the order of the session lives in api/_session.js. */
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{color:#fff;font-family:var(--font-jost);font-weight:300;}
+  .mono{font-family:var(--font-mono);font-weight:400;font-size:11px;letter-spacing:.14em;text-transform:uppercase;}
+  .dim{color:var(--s-label);}
+  #siteSlot{display:none !important;}                 /* the top-right of the bar holds the stage tabs on this page */
 
-  .now{flex:0 0 auto;display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 16px;padding:16px 0 14px;border-bottom:1px solid var(--s-rule);}
-  .now h1{font-family:'Poiret One',var(--font-jost);font-weight:400;font-size:28px;letter-spacing:.04em;line-height:1.1;}
-  .now .tag{font-family:var(--font-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;background:#fff;color:#000;border-radius:4px;padding:2px 6px;}
-  .now .tag:empty{display:none;}
-  .now .why{flex-basis:100%;font-size:var(--s-small);color:var(--s-text2);line-height:1.4;}
-  .pin{flex:0 0 auto;margin-top:16px;border:1px solid var(--s-border);border-radius:8px;padding:12px 16px;display:none;flex-direction:column;gap:8px;font-size:17px;line-height:1.45;max-height:38vh;overflow-y:auto;}
-  .pin.on{display:flex;}
-  .pin .t{font-weight:400;font-size:18px;color:#fff;}
-  .pin .g{color:#b4b4b4;white-space:pre-line;font-size:16px;}
-  .pin .y{color:#fff;border-left:2px solid #fff;padding-left:12px;font-size:16.5px;}
-  .pin .y b{font-weight:500;}
-  .thread{flex:1;min-height:0;overflow-y:auto;padding:28px 0 30px;display:flex;flex-direction:column;gap:22px;scrollbar-width:none;}
+  /* stage tabs */
+  .stages{margin-left:auto;display:flex;align-items:center;gap:10px;}
+  .st{display:flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid var(--s-border);border-radius:8px;color:var(--s-label);white-space:nowrap;}
+  .st.on{border-color:#fff;color:#fff;}
+  .st.done{background:#fff;color:#000;border-color:#fff;}
+  .sep{width:18px;height:1px;background:var(--s-border);}
+
+  /* the frame under the bar: chat column, then the side panel */
+  .cs{display:flex;min-height:0;min-width:0;overflow:hidden;}
+  .mn{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;}
+  .pane{display:none;flex:1;min-height:0;flex-direction:column;}
+  .pane.on{display:flex;}
+
+  /* step heading */
+  .sh{flex:none;display:flex;align-items:baseline;gap:6px 16px;flex-wrap:wrap;padding:14px 36px;border-bottom:1px solid var(--s-rule);}
+  .sh h1{margin:0;font-family:'Poiret One',var(--font-jost);font-weight:400;font-size:30px;line-height:1.1;letter-spacing:.04em;}
+  .tag{font-family:var(--font-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;background:#fff;color:#000;border-radius:4px;padding:2px 6px;white-space:nowrap;}
+  .tag:empty{display:none;}
+  .sh .why{margin-left:auto;font-size:14.5px;color:var(--s-text2);max-width:300px;line-height:1.35;}
+
+  /* chat */
+  .chat{flex:1;min-height:0;display:flex;flex-direction:column;gap:18px;padding:22px 36px 26px;}
+  .thread{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:20px;scrollbar-width:none;}
   .thread::-webkit-scrollbar{display:none;}
-  /* sizes from the drawn screens (Sussuri Chat: the panel), for this page only; the main Chat keeps its own */
-  .thread .s-sus{white-space:pre-line;font-size:17px;line-height:1.48;}
-  .thread .s-you{font-size:17px;line-height:1.45;color:var(--s-text2);}
-  .thread .wait{font-family:var(--font-mono);font-size:var(--s-lab);letter-spacing:.14em;text-transform:uppercase;color:var(--s-label);}
-  .thread .sup{align-self:flex-start;margin-top:-4px;}
-  .composer{flex:0 0 auto;display:flex;flex-direction:column;gap:10px;}
-  .above{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:38px;}
-  .paused{display:none;align-items:center;gap:14px;font-size:var(--s-small);color:var(--s-text2);}
+  .thread > :first-child{margin-top:auto;}             /* a short chat sits at the bottom, above the typing box */
+  .thread .s-sus{max-width:88%;font-size:17px;line-height:1.48;white-space:pre-line;}
+  .thread .s-you{max-width:70%;font-size:17px;line-height:1.45;color:var(--s-text2);padding:12px 16px;}
+  .thread .wait{color:var(--s-label);}
+  .thread .sup{align-self:flex-start;margin-top:-6px;}
+  .composer{flex:none;display:flex;flex-direction:column;gap:8px;}
+  .above{display:flex;align-items:center;gap:18px;min-height:30px;}
+  .paused{display:none;align-items:center;gap:14px;font-size:14.5px;color:var(--s-text2);}
   .paused.on{display:flex;}
+  .linkbtn{background:none;border:0;padding:6px 0;color:var(--s-label);font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;cursor:pointer;white-space:nowrap;}
+  .linkbtn.w{color:#fff;}
+  .above .r{margin-left:auto;display:flex;gap:22px;}
+
+  /* the pinned card for the current step */
+  .pin{flex:none;display:none;border:1px solid var(--s-border);border-radius:8px;max-height:44%;overflow-y:auto;scrollbar-width:none;}
+  .pin.on{display:block;}
+  .pin summary{list-style:none;display:flex;align-items:baseline;gap:12px;padding:11px 16px 0;font-size:18px;cursor:default;}
+  .pin summary::-webkit-details-marker{display:none;}
+  .pin summary strong{font-weight:400;}
+  .pin .body{padding:4px 16px 12px;display:flex;flex-direction:column;gap:6px;}
+  .pin .xt{font-size:16px;line-height:1.45;color:#b4b4b4;padding-left:22px;white-space:pre-line;}
+  .pin .xf{font-size:16.5px;line-height:1.45;color:#fff;margin:2px 0 0 22px;padding-left:12px;border-left:2px solid #fff;}
+  .pin .xf b{font-weight:500;}
+  .pin:not([open]) summary{padding-bottom:11px;}
+
+  /* the side panel */
+  .pn{flex:0 0 340px;border-left:1px solid var(--s-rule);display:flex;flex-direction:column;min-height:0;}
+  .pn[hidden]{display:none;}
+  .ph{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:19px 22px 18px;border-bottom:1px solid var(--s-rule);}
+  .pb{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:16px 22px 20px;display:flex;flex-direction:column;gap:9px;}
+  .pb::-webkit-scrollbar{display:none;}
+  details.bx{border:1px solid var(--s-border);border-radius:8px;}
+  details.bx summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:10px 12px;}
+  details.bx summary::-webkit-details-marker{display:none;}
+  details.bx summary .mono{flex:1 1 auto;color:var(--s-label);}
+  details.bx summary::after{content:"";width:7px;height:7px;border-right:1px solid #fff;border-bottom:1px solid #fff;transform:rotate(45deg);margin:-4px 4px 0 auto;flex:none;}
+  details.bx[open] summary::after{transform:rotate(-135deg);margin-top:4px;}
+  details.bx summary:focus-visible{outline:1px solid #fff;outline-offset:2px;border-radius:8px;}
+  .tk{width:16px;height:16px;border-radius:50%;border:1px solid #6a6a6a;flex:none;display:flex;align-items:center;justify-content:center;font-size:10px;line-height:1;}
+  .bx.ok .tk{background:#fff;color:#000;border-color:#fff;}
+  .bx.no{border-style:dashed;}
+  .bx.now{border-color:#fff;}
+  .bx.now summary .mono{color:#fff;}
+  .bx .in2{padding:0 12px 12px 36px;display:flex;flex-direction:column;gap:8px;}
+  .bx .v{font-size:15px;line-height:1.35;color:#fff;}
+  .bx.no .v,.bx.now .v{color:var(--s-label);}
+  .bx .y{font-size:14px;line-height:1.35;color:var(--s-label);}
+  .chg{align-self:flex-start;height:32px;padding:0 12px;border:1px solid #6a6a6a;border-radius:8px;background:transparent;color:#fff;font-family:var(--font-jost);font-weight:400;font-size:13px;cursor:pointer;}
+  .pf{margin-top:auto;padding-top:12px;border-top:1px solid var(--s-rule);font-size:14px;line-height:1.45;color:var(--s-label);}
+
+  /* phone: the panel folds to a strip of dots that opens as a drop-down */
+  .strip,.drop{display:none;}
+
+  /* first screen, feedback, thank you */
+  .form{padding:56px 36px 40px;gap:22px;overflow-y:auto;scrollbar-width:none;max-width:760px;}
+  .form::-webkit-scrollbar{display:none;}
+  .form label.mono{display:block;margin-bottom:10px;color:var(--s-label);}
+  .q{display:block;font-size:var(--s-read);line-height:1.4;margin-bottom:12px;}
+  .in,.ta{width:100%;background:#000;border:1px solid var(--s-border);border-radius:8px;color:#fff;font-family:var(--font-jost);font-weight:300;font-size:18px;line-height:1.5;padding:12px 16px;outline:none;}
+  .in{max-width:420px;height:54px;} .ta{min-height:92px;resize:vertical;display:block;}
+  .in:focus,.ta:focus{border-color:#fff;outline:0 !important;}
+  .small{font-size:var(--s-small);line-height:1.5;color:var(--s-label);max-width:560px;margin:0;}
+  .err{font-size:var(--s-small);color:#fff;min-height:1.5em;margin:12px 0 0;}
+  .tick{display:flex;align-items:flex-start;gap:14px;font-size:var(--s-read);line-height:1.4;cursor:pointer;}
+  .tick input{flex:0 0 auto;appearance:none;-webkit-appearance:none;width:26px;height:26px;margin:1px 0 0;border:1px solid #fff;border-radius:4px;background:#000;cursor:pointer;}
+  .tick input:checked{background:#fff;box-shadow:inset 0 0 0 5px #000;}
+  .s-btn:disabled{opacity:.5;cursor:default;}
+  .thanks{margin:0;font-family:'Poiret One',var(--font-jost);font-size:40px;letter-spacing:.04em;line-height:1.2;}
+
   @media (max-width:1023px){
-    .top{height:56px;padding:0 20px;} .frame{padding:0 20px 20px;} .form{padding-top:36px;}
-    .in{max-width:none;font-size:17px;} .now h1{font-size:22px;} .pin{font-size:15.5px;} .pin .g,.pin .y{font-size:15.5px;} .thread .s-sus,.thread .s-you{font-size:15.5px;} #enter{width:100%;}
+    .site-bar .sb-left{display:none;}
+    .site-bar .stages{grid-column:1 / -1;grid-row:2;margin:0;gap:6px;padding:10px 16px;border-top:1px solid var(--s-rule);}
+    .stages .sep{display:none;}
+    .st{flex:1;justify-content:center;padding:7px 2px;gap:4px;font-size:9.5px;letter-spacing:0;}
+    .pn{display:none;}
+    .sh{padding:10px 16px;gap:4px 10px;}
+    .sh h1{font-size:22px;}
+    .sh .why{margin-left:0;max-width:none;font-size:13.5px;flex-basis:100%;}
+    .strip{flex:none;display:flex;align-items:center;gap:10px;width:100%;padding:11px 16px;background:none;border:0;border-bottom:1px solid var(--s-rule);color:#fff;cursor:pointer;text-align:left;}
+    .dots{display:flex;gap:5px;flex:1;}
+    .dots i{width:14px;height:14px;border-radius:50%;border:1px solid #6a6a6a;}
+    .dots i.ok{background:#fff;border-color:#fff;}
+    .dots i.now{border-color:#fff;}
+    .drop.on{flex:none;display:flex;flex-direction:column;gap:7px;max-height:50vh;overflow-y:auto;padding:12px 16px 14px;border-bottom:1px solid var(--s-rule);}
+    .drop .pf{display:none;}
+    details.bx summary{padding:8px 10px;} .bx .in2{padding:0 10px 10px 34px;} .bx .v{font-size:14px;}
+    .chat{padding:14px 16px 16px;gap:12px;}
+    .thread{gap:16px;}
+    .thread .s-sus{max-width:100%;font-size:15.5px;}
+    .thread .s-you{max-width:86%;font-size:15.5px;padding:10px 14px;}
+    .pin{max-height:40%;}
+    .pin summary{cursor:pointer;font-size:16px;padding:9px 12px 0;}
+    .pin summary::after{content:"";width:7px;height:7px;border-right:1px solid #fff;border-bottom:1px solid #fff;transform:rotate(45deg);margin:0 4px 3px auto;flex:none;align-self:center;}
+    .pin[open] summary::after{transform:rotate(-135deg);margin-bottom:-3px;}
+    .pin:not([open]) summary{padding-bottom:9px;}
+    .pin .body{padding:4px 12px 10px;} .pin .xt,.pin .xf{font-size:15px;padding-left:0;margin-left:0;} .pin .xf{padding-left:10px;}
+    .above{flex-wrap:wrap;gap:2px 16px;}
+    .form{padding:32px 20px 24px;} .in{max-width:none;font-size:17px;} .ta{font-size:17px;}
+    .thanks{font-size:30px;} #enter,#send{width:100%;}
   }
 </style>
 </head>
 <body>
-<header class="top"><span class="wm">Sussuri</span><span class="lab">Chat session test</span></header>
-<main>
-  <form class="frame form on" id="gate" autocomplete="off">
-    <div><label class="lab fl" for="pc">Passcode</label><input class="in" id="pc" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-    <div><label class="lab fl" for="fn">First name</label><input class="in" id="fn" type="text" maxlength="40" autocomplete="off">
-      <p class="small" style="margin-top:14px">This is a test of a new Sussuri chat session. It takes about fifteen minutes. If you close the page, you can come back to where you were.</p></div>
-    <div><button class="s-btn" id="enter" type="submit">Begin</button><p class="err" id="gateErr" role="alert" style="margin-top:12px"></p></div>
-  </form>
+<script src="/site-header.js?v=20261124a" data-toggle></script>
+<main class="cs">
+  <div class="mn">
 
-  <div class="frame" id="chat">
-    <div class="now"><span class="lab" id="hLab"></span><h1 id="hTitle"></h1><span class="tag" id="hTag"></span><span class="why" id="hWhy"></span></div>
-    <div class="pin" id="pin"></div>
-    <div class="thread" id="thread" aria-live="polite"></div>
-    <div class="composer">
-      <div class="above">
-        <div class="paused" id="paused"><span id="pausedText"></span><button class="linkbtn" id="carry" type="button">Carry on</button></div>
-        <button class="linkbtn" id="again" type="button" style="margin-left:auto">Start a new session</button>
+    <!-- 1. passcode and first name -->
+    <form class="pane form on" id="gate" autocomplete="off">
+      <div><label class="mono" for="pc">Passcode</label><input class="in" id="pc" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div><label class="mono" for="fn">First name</label><input class="in" id="fn" type="text" maxlength="40" autocomplete="off"></div>
+      <p class="small">This is a test of a new Sussuri chat session. It takes about fifteen minutes. If you close the page, you can come back to where you were. Your chat is private. Mark will not see it unless you choose to share it at the end.</p>
+      <div><button class="s-btn" id="enter" type="submit">Begin</button><p class="err" id="gateErr" role="alert"></p></div>
+    </form>
+
+    <!-- 2. the session -->
+    <div class="pane" id="chat">
+      <div class="sh"><span class="mono dim" id="hLab"></span><h1 id="hTitle"></h1><span class="tag" id="hTag"></span><span class="why" id="hWhy"></span></div>
+      <button class="strip" id="strip" type="button" aria-expanded="false"><span class="mono" id="stripName"></span><span class="dots" id="dots"></span><span class="mono dim" id="stripCount"></span></button>
+      <div class="drop" id="drop"></div>
+      <div class="chat">
+        <details class="pin" id="pin"><summary><span class="mono dim" id="pinNum"></span><strong id="pinTitle"></strong></summary><div class="body" id="pinBody"></div></details>
+        <div class="thread" id="thread" aria-live="polite"></div>
+        <div class="composer">
+          <div class="above">
+            <div class="paused" id="paused"><span id="pausedText"></span><button class="linkbtn w" id="carry" type="button">Carry on</button></div>
+            <div class="r"><button class="linkbtn" id="again" type="button">New session</button><button class="linkbtn w" id="finish" type="button">Finish and give feedback</button></div>
+          </div>
+          <div id="box"></div>
+        </div>
       </div>
-      <div id="box"></div>
     </div>
+
+    <!-- 3. feedback -->
+    <form class="pane form" id="fb">
+      <p class="small" id="fbIntro" style="color:#fff;font-size:var(--s-read)"></p>
+      <div id="fbQs"></div>
+      <label class="tick"><input type="checkbox" id="share"><span id="shareText"></span></label>
+      <div><button class="s-btn" id="send" type="submit">Send</button><p class="err" id="fbErr" role="alert"></p>
+        <button class="linkbtn" id="back" type="button">Back to the session</button></div>
+    </form>
+
+    <!-- 4. thank you -->
+    <div class="pane form" id="done"><p class="thanks" id="thanks"></p><div><button class="s-btn o" id="again2" type="button">Start a new session</button></div></div>
   </div>
+
+  <aside class="pn" id="pn" aria-label="Session panel" hidden>
+    <div class="ph"><span class="mono" id="pnTitle"></span><span class="mono dim" id="pnCount"></span></div>
+    <div class="pb" id="boxes"></div>
+  </aside>
 </main>
 
 <script src="/site-chatbox.js?v=20261124a"></script>
@@ -87,42 +200,92 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var KEY = 'sussuri:chat-session';          // only the session's id is kept on this device; the chat itself is saved on the server
-  var pass = '', sid = '', busy = false, wait = null, words = {};
+  var pass = '', sid = '', name = '', busy = false, wait = null, words = {}, last = null;
+  var wide = window.matchMedia('(min-width:1024px)');
+  var opened = {};                            // boxes the person opened or closed by hand, by id
   function api(body) {
     body.passcode = pass;
     return fetch('/api/try', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().then(function (d) { d.status = r.status; return d; }); });
   }
   function esc(t) { return String(t || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function show(id) { ['gate', 'chat', 'fb', 'done'].forEach(function (p) { $(p).classList.toggle('on', p === id); }); $('pn').hidden = id !== 'chat'; $('stages').style.visibility = id === 'gate' ? 'hidden' : ''; }
+
+  // the stage tabs sit in the site's top bar, where the sales button is on other pages
+  $('siteBar').insertAdjacentHTML('beforeend', '<div class="stages" id="stages" aria-label="Stages"></div>');
+  var nc = $('newChat'); if (nc) { nc.classList.add('active'); nc.addEventListener('click', function () { location.href = 'chat.html'; }); }
+
   var thread = $('thread');
-  var box = sussuriBox.mount($('box'), { placeholder: 'Type or tap the microphone to speak', onSend: send });
+  var box = sussuriBox.mount($('box'), { placeholder: 'Type or tap the microphone to speak', onSend: function (t) { turn({ text: t }, t); } });
 
   // ---- drawing what the server says the session looks like now ----
+  function boxesHTML(p) {
+    return p.boxes.map(function (b) {
+      var open = opened[b.id] != null ? opened[b.id] : (b.state === 'now' || (last && last.fresh === b.id));
+      var inner = b.state === 'ok'
+        ? (b.text ? '<div class="v">' + esc(b.text) + '</div>' : '') + (b.yours ? '<div class="' + (b.text ? 'y' : 'v') + '">Yours: ' + esc(b.yours) + '</div>' : '') +
+          (b.canChange ? '<button type="button" class="chg" data-change="' + b.id + '">Change this in the chat</button>' : '')
+        : '<div class="v">' + esc(b.state === 'now' ? p.now : p.next) + '</div>';
+      return '<details class="bx ' + b.state + '" data-id="' + b.id + '"' + (open ? ' open' : '') + '><summary><span class="tk">' + (b.state === 'ok' ? '&#10003;' : '') + '</span>' +
+        '<span class="mono">' + esc(b.title) + '</span>' + (b.changed ? '<span class="tag">Changed</span>' : '') + '</summary><div class="in2">' + inner + '</div></details>';
+    }).join('') + (p.foot ? '<div class="pf">' + esc(p.foot) + '</div>' : '');
+  }
   function draw(v) {
     if (!v) return;
-    var stage = v.tabs.filter(function (t) { return t.state === 'on'; })[0];
-    $('hLab').textContent = (stage ? stage.n + ' ' + stage.name + ' · ' : '') + v.heading.label;
-    $('hTitle').textContent = v.heading.title; $('hTag').textContent = v.heading.tag;
+    // which box was just filled, so it opens once
+    var okNow = v.panel.boxes.filter(function (b) { return b.state === 'ok'; }).map(function (b) { return b.id; });
+    var fresh = last && last.title === v.panel.title ? okNow.filter(function (id) { return last.ok.indexOf(id) < 0; })[0] : null;
+    last = { title: v.panel.title, ok: okNow, fresh: fresh, step: last && last.step };
+
+    $('stages').innerHTML = v.tabs.map(function (t, i) {
+      return (i ? '<span class="sep"></span>' : '') + '<div class="st mono ' + (t.state === 'todo' ? '' : t.state) + '"><b>' + (t.state === 'done' ? '&#10003;' : t.n) + '</b> ' + esc(t.name) + '</div>';
+    }).join('');
+    $('hLab').textContent = v.heading.label; $('hTitle').textContent = v.heading.title; $('hTag').textContent = v.heading.tag;
     $('hWhy').textContent = v.heading.why ? 'Why: ' + v.heading.why : '';
+
+    var html = boxesHTML(v.panel), count = v.panel.done + ' of ' + v.panel.of;
+    $('pnTitle').textContent = v.panel.title; $('pnCount').textContent = count; $('boxes').innerHTML = html;
+    $('pn').setAttribute('aria-label', v.panel.title);
+    $('stripName').textContent = v.panel.title; $('stripCount').innerHTML = count + ' ' + ($('drop').classList.contains('on') ? '&#9652;' : '&#9662;');
+    $('dots').innerHTML = v.panel.boxes.map(function (b) { return '<i class="' + b.state + '"></i>'; }).join('');
+    $('drop').innerHTML = html;
+
     var p = $('pin');
     if (v.pin) {
-      p.innerHTML = '<div class="t">' + esc((v.pin.num ? v.pin.num + '  ' : '') + v.pin.title) + '</div>' +
-        (v.pin.text ? '<div class="g">' + esc(v.pin.text) + '</div>' : '<div class="g">' + esc(v.pin.general) + '</div><div class="y">' + esc(v.pin.for_you).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>') + '</div>');
+      $('pinNum').textContent = v.pin.num; $('pinTitle').textContent = v.pin.title;
+      $('pinBody').innerHTML = v.pin.text ? '<div class="xt">' + esc(v.pin.text) + '</div>'
+        : '<div class="xt">' + esc(v.pin.general) + '</div><div class="xf">' + esc(v.pin.for_you).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>') + '</div>';
+      if (last.step !== v.step) p.open = wide.matches;      // a new card: open on a computer, folded to its title on a phone
     }
     p.classList.toggle('on', !!v.pin);
+    last.step = v.step;
     pause(v.paused || v.stopped);
+    $('finish').textContent = v.done ? 'Give feedback' : 'Finish and give feedback';
+    thread.scrollTop = thread.scrollHeight;
   }
-  function pause(on) { box.off(on); $('paused').classList.toggle('on', on); $('pausedText').textContent = words.paused || 'The session is paused.'; if (!on) box.focus(); }
+  function pause(on) { box.off(on); $('paused').classList.toggle('on', on); $('pausedText').textContent = words.paused || ''; if (!on && wide.matches) box.focus(); }
+  // boxes: remember what was opened by hand; the Change button talks it through in the chat
+  ['boxes', 'drop'].forEach(function (id) {
+    $(id).addEventListener('toggle', function (e) { var d = e.target; if (d.dataset && d.dataset.id) opened[d.dataset.id] = d.open; }, true);
+    $(id).addEventListener('click', function (e) {
+      var b = e.target.closest('[data-change]'); if (!b) return;
+      if (id === 'drop') stripOpen(false);
+      turn({ change: b.getAttribute('data-change') });
+    });
+  });
+  function stripOpen(on) { $('drop').classList.toggle('on', on); $('strip').setAttribute('aria-expanded', String(on)); $('stripCount').innerHTML = $('stripCount').textContent.replace(/\s*[▴▾]$/, '') + ' ' + (on ? '&#9652;' : '&#9662;'); }
+  $('strip').addEventListener('click', function () { stripOpen(!$('drop').classList.contains('on')); });
+  $('pin').addEventListener('click', function (e) { if (wide.matches && e.target.closest('summary')) e.preventDefault(); });   // on a computer the card stays open
+
   function waiting(on) {
     if (wait) { wait.remove(); wait = null; }
-    if (on) { wait = document.createElement('div'); wait.className = 'wait'; wait.textContent = 'Reflecting'; thread.appendChild(wait); thread.scrollTop = thread.scrollHeight; }
+    if (on) { wait = document.createElement('div'); wait.className = 'wait mono'; wait.textContent = 'Reflecting'; thread.appendChild(wait); thread.scrollTop = thread.scrollHeight; }
   }
   function support() {
     var a = document.createElement('a'); a.className = 's-btn o sup'; a.href = '/urgent'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Find support';
     thread.appendChild(a); thread.scrollTop = thread.scrollHeight;
   }
   function fail(msg) { sussuriBox.msg(thread, 'sus', '(' + msg + ' Try again.)').className += ' fail'; }
-  function clearFails() { Array.prototype.forEach.call(thread.querySelectorAll('.fail'), function (x) { x.remove(); }); }
 
   // ---- getting in: a saved session on this device is picked up where it was ----
   $('gate').addEventListener('submit', function (e) {
@@ -131,8 +294,8 @@
     try { saved = localStorage.getItem(KEY); } catch (x) {}
     if (!p) { $('gateErr').textContent = 'Please type the passcode.'; return; }
     if (!n && !saved) { $('gateErr').textContent = 'Please type your first name.'; return; }
-    pass = p; $('enter').disabled = true; $('gateErr').textContent = '';
-    (saved ? api({ action: 's-load', id: saved }).then(function (d) { return d.status === 404 ? api({ action: 's-start', name: n || 'Tester' }) : d; }) : api({ action: 's-start', name: n }))
+    pass = p; name = n || 'Tester'; $('enter').disabled = true; $('gateErr').textContent = '';
+    (saved ? api({ action: 's-load', id: saved }).then(function (d) { return d.status === 404 ? api({ action: 's-start', name: name }) : d; }) : api({ action: 's-start', name: name }))
       .then(function (d) {
         if (!d.id) { $('gateErr').textContent = d.error || 'That passcode is not right.'; return; }
         open(d);
@@ -140,18 +303,22 @@
       .then(function () { $('enter').disabled = false; });
   });
   function open(d) {
-    sid = d.id; words = d.words || {};
+    sid = d.id; words = d.words || {}; last = null; opened = {};
     try { localStorage.setItem(KEY, sid); } catch (x) {}
     thread.innerHTML = '';
     (d.messages || [{ who: 'sus', text: d.reply }]).forEach(function (m) { sussuriBox.msg(thread, m.who, m.text); });
-    $('gate').classList.remove('on'); $('chat').classList.add('on');
-    draw(d.view);
+    $('fbIntro').textContent = words.intro || ''; $('shareText').textContent = words.share || ''; $('thanks').textContent = words.thanks || '';
+    $('fbQs').innerHTML = (words.feedback || []).map(function (q, i) { return '<div style="margin-bottom:22px"><label class="q" for="fq' + i + '">' + esc(q) + '</label><textarea class="ta" id="fq' + i + '" maxlength="4000"></textarea></div>'; }).join('');
+    $('share').checked = false; $('send').disabled = false; $('fbErr').textContent = '';
+    show('chat'); draw(d.view);
   }
-  $('again').addEventListener('click', function () {
-    if (busy || !window.confirm('Start a new session? This one stays saved, but you will not come back to it on this device.')) return;
+  function fresh() {
+    if (busy) return;
     busy = true;
-    api({ action: 's-start', name: $('fn').value.trim() || 'Tester' }).then(function (d) { if (d.id) open(d); }).catch(function () {}).then(function () { busy = false; });
-  });
+    api({ action: 's-start', name: name }).then(function (d) { if (d.id) open(d); }).catch(function () {}).then(function () { busy = false; });
+  }
+  $('again').addEventListener('click', function () { if (window.confirm('Start a new session? This one stays saved, but you will not come back to it on this device.')) fresh(); });
+  $('again2').addEventListener('click', fresh);
 
   // ---- one turn ----
   function turn(body, shownText) {
@@ -164,7 +331,7 @@
       waiting(false);
       if (d.limit) { fail('That is all for this test today. Thank you for trying it.'); box.off(true); return; }
       if (!d.reply) { if (shownText) { thread.lastChild && thread.lastChild.remove(); box.set(shownText); } fail(d.error || 'Sussuri could not answer just now.'); return; }
-      clearFails();
+      Array.prototype.forEach.call(thread.querySelectorAll('.fail'), function (x) { x.remove(); });
       sussuriBox.msg(thread, 'sus', d.reply);
       if (d.support) support();
       draw(d.view);
@@ -172,8 +339,22 @@
       waiting(false); if (shownText) { thread.lastChild && thread.lastChild.remove(); box.set(shownText); } fail('Could not connect.');
     }).then(function () { busy = false; box.busy(false); });
   }
-  function send(text) { turn({ text: text }, text); }
   $('carry').addEventListener('click', function () { $('paused').classList.remove('on'); turn({ resume: true }); });
+
+  // ---- feedback: four questions, and the tick box to share the chat (off unless ticked) ----
+  $('finish').addEventListener('click', function () { if (!busy) show('fb'); });
+  $('back').addEventListener('click', function () { show('chat'); });
+  $('fb').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var answers = (words.feedback || []).map(function (q, i) { return $('fq' + i).value; });
+    $('send').disabled = true; $('fbErr').textContent = '';
+    api({ action: 's-feedback', id: sid, answers: answers, share: $('share').checked }).then(function (d) {
+      if (!d.ok) { $('fbErr').textContent = d.error || 'That did not send. Please try again.'; $('send').disabled = false; return; }
+      try { localStorage.removeItem(KEY); } catch (x) {}
+      show('done');
+    }).catch(function () { $('fbErr').textContent = 'That did not send. Please try again.'; $('send').disabled = false; });
+  });
+  show('gate');
 })();
 </script>
 </body>

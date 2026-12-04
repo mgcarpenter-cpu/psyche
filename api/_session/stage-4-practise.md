@@ -1,5 +1,8 @@
 label: Practising
 panel: Your practice
+foot: That is the whole practice. A daily practice and a meditation are offered at the end if you want them. Your next session opens by asking how it went.
+nowtext: Trying this now
+nexttext: Next
 
 == rules ==
 Stage 4, Practise. Short and simple, two parts only, because The hold has done the main work. The card with the steps is pinned at the top of the chat, so never repeat it in full.

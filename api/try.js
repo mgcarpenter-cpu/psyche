@@ -95,7 +95,8 @@ export default async function handler(req, res) {
     // ---- the four-stage chat session (/chat-session). The engine is api/_session.js; its wording is in api/_session/.
     //   s-start  a new session: the opening statement         s-load  come back to a saved one
     //   s-turn   one member message, or the Change button, or Carry on after a pause
-    if (b.action === "s-start" || b.action === "s-load" || b.action === "s-turn") {
+    //   s-feedback  the four answers and the share tick box
+    if (b.action === "s-start" || b.action === "s-load" || b.action === "s-turn" || b.action === "s-feedback") {
       const T = `${SUPABASE_URL}/rest/v1/try_sessions`;
       const put = async (id, S) => {
         const row = { id, updated_at: new Date().toISOString(), first_name: S.name, state: S, stage: view(S).stage, step: S.step, finished: S.mode === "done" };
@@ -113,7 +114,19 @@ export default async function handler(req, res) {
       const g = await fetch(`${T}?id=eq.${id}&select=state`, { headers: svc() });
       if (!g.ok) { console.error("session load failed", g.status, await g.text()); return res.status(500).json({ error: "The test page is not set up yet." }); }
       const S0 = ((await g.json())[0] || {}).state;
-      if (!S0) return res.status(404).json({ error: "That session was not found." });
+      if (!S0 || S0.stripped) return res.status(404).json({ error: "That session was not found." });
+      if (b.action === "s-feedback") {
+        // The four answers. The chat stays readable by Mark only when the box was ticked; otherwise the words of the
+        // chat are removed here and only the scores, the gap list and where they stopped are kept.
+        const share = b.share === true;
+        const answers = (Array.isArray(b.answers) ? b.answers : []).slice(0, 4).map((a) => str(a, 4000));
+        const keep = share ? S0 : { v: S0.v, name: S0.name, mode: S0.mode, step: S0.step, phase: S0.phase, sort: S0.sort, scores: S0.scores,
+          parked: S0.parked, gaps: S0.gaps, stopped: S0.stopped, started: S0.started, finished: S0.finished, flags: S0.flags, turns: S0.log.length, stripped: true };
+        const w = await fetch(`${T}?id=eq.${id}`, { method: "PATCH", headers: { ...svc(), Prefer: "return=minimal" },
+          body: JSON.stringify({ updated_at: new Date().toISOString(), shared: share, feedback: { answers, at: new Date().toISOString() }, state: keep }) });
+        if (!w.ok) { console.error("session feedback save failed", w.status, await w.text()); return res.status(500).json({ error: "That did not send. Please try again." }); }
+        return res.status(200).json({ ok: true });
+      }
       if (b.action === "s-load") return res.status(200).json({ id, messages: shown(S0), view: view(S0), words: words() });
 
       const input = b.resume === true ? { resume: true } : typeof b.change === "string" ? { change: str(b.change, 4) } : { text: str(b.text, 6000) };

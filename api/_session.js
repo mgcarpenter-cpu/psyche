@@ -47,7 +47,7 @@ const SAFE = () => file("safety.md").sec;
 // ---------------------------------------------------------------- the order of the session
 export const STAGE_NAMES = ["", "Describe", "Understand", "The hold", "Practise"];
 const STAGE_FILES = ["stage-0-start.md", "stage-1-describe.md", "stage-2-understand.md", "stage-3-hold.md", "stage-4-practise.md"];
-const U = ["recognise", "sayback", "door"];
+const U = ["recognise", "sayback", "door", "goon"];
 const STEPS = [
   { id: "o1", stage: 0, phases: ["what"] },
   { id: "o2", stage: 0, phases: ["score"] },
@@ -55,7 +55,7 @@ const STEPS = [
   { id: "d4", stage: 1, phases: ["ask"] }, { id: "d5", stage: 1, phases: ["ask"] },
   { id: "d6", stage: 1, phases: ["confirm"] },
   { id: "u1", stage: 2, phases: U }, { id: "u2", stage: 2, phases: U },
-  { id: "uh", stage: 2, phases: ["recognise", "sayback", "extra", "door"] },
+  { id: "uh", stage: 2, phases: ["recognise", "sayback", "extra", "door", "goon"] },
   { id: "u3", stage: 2, phases: U }, { id: "u4", stage: 2, phases: U }, { id: "u5", stage: 2, phases: U },
   { id: "h1", stage: 3, phases: ["ask"] },
   { id: "h2", stage: 3, phases: ["gives", "under"] },
@@ -266,16 +266,18 @@ async function route(S, R, text, L) {
   if (S.step === "o1") {
     if (!R.text && R.sort === "none") return o.what;
     S.brought = R.text || text.slice(0, 600); S.sort = R.sort;
-    if (R.sort === "practical") { S.mode = "chat"; return write(S, L, sf().practical); }
-    if (R.sort === "trivial") return write(S, L, sf().trivial);
-    if (R.sort === "loss") { S.mode = "chat"; return o.loss; }
-    S.step = "o2"; return o.score;
+    S.step = "o2"; return o.score;                 // the score is asked first; sorting what they brought comes after it
   }
   if (S.step === "o2" || S.step === "c1") {
     const n = R.score;
     if (!(n >= 1 && n <= 10)) return o["score.again"];
     if (S.step === "o2") {
-      S.scores.start = n; S.step = "d1"; S.phase = 0;
+      S.scores.start = n;
+      // sorted: only a pattern (or something to cultivate, as a stopgap) starts the session
+      if (S.sort === "practical") { S.mode = "chat"; S.step = "o1"; return write(S, L, sf().practical); }
+      if (S.sort === "trivial") { S.step = "o1"; return write(S, L, sf().trivial); }
+      if (S.sort === "loss") { S.mode = "chat"; S.step = "o1"; return o.loss; }
+      S.step = "d1"; S.phase = 0;
       const opens = (S.sort === "cultivate" ? o.cultivate + "\n\n" : "") + sf().intro;
       return write(S, L, card("d1").sec.ask, opens);
     }
@@ -309,7 +311,8 @@ async function route(S, R, text, L) {
     }
     if (R.kind === "answer" || R.kind === "other") {
       if (R.agrees === "no") return write(S, L, sf()["not.yet"]);
-      return phaseOf(S) === "door" ? nextStep(S, L, []) : write(S, L, resumeDirective(S));
+      if (phaseOf(S) === "door") { S.phase++; return sf().goon; }
+      return write(S, L, resumeDirective(S));
     }
   }
 
@@ -344,7 +347,14 @@ async function answer(S, R, text, L) {
   }
   if (ph === "sayback") return go(S.phase + 1);
   if (ph === "door") {
-    if (R.nothing_more || R.bare || !R.text) return nextStep(S, L, opens);
+    if (R.nothing_more || R.bare || !R.text) { S.phase++; return sf.goon; }   // happy with the card: check before moving on
+    if (S.follow >= 2) { S.pending = "park"; return write(S, L, sf.park); }
+    S.follow++; S.pending = "q"; return write(S, L, sf["door.reply"]);
+  }
+  if (ph === "goon") {
+    if (R.agrees === "yes" || (R.bare && R.agrees !== "no")) return nextStep(S, L, opens);
+    S.phase--;                                      // not ready: back to the open door on this card
+    if (R.agrees === "no" && !R.text) return write(S, L, sf["not.yet"]);
     if (S.follow >= 2) { S.pending = "park"; return write(S, L, sf.park); }
     S.follow++; S.pending = "q"; return write(S, L, sf["door.reply"]);
   }
@@ -437,6 +447,8 @@ export function view(S) {
       box("p2", "2 When it hits", S.ans["p2.line"] || "")
     ] };
   }
+  const ph = file(STAGE_FILES[Math.max(stage, 1)]).head;
+  panel.foot = ph.foot || ""; panel.now = ph.nowtext || ""; panel.next = ph.nexttext || "";
   panel.done = panel.boxes.filter((b) => b.state === "ok" && b.id !== "antidote").length;
   panel.of = panel.boxes.filter((b) => b.id !== "antidote").length;
 
@@ -451,5 +463,5 @@ export function view(S) {
 // the fixed words the page itself shows
 export function words() {
   const f = file("feedback.md").sec;
-  return { paused: SAFE().paused, feedback: [f.q1, f.q2, f.q3, f.q4], share: f.share };
+  return { paused: SAFE().paused, feedback: [f.q1, f.q2, f.q3, f.q4], share: f.share, thanks: f.thanks, intro: f.intro };
 }
