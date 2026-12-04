@@ -2,6 +2,11 @@
   "cleanUrls": true,
   "redirects": [
     {
+      "source": "/api/_session/:path*",
+      "destination": "/",
+      "permanent": false
+    },
+    {
       "source": "/",
       "destination": "/front-v2",
       "permanent": false
@@ -51,7 +56,8 @@
       "includeFiles": "{fonts/**,gift-card.js,meditation-sessions.js}"
     },
     "api/try.js": {
-      "maxDuration": 60
+      "maxDuration": 60,
+      "includeFiles": "api/_session/**"
     }
   },
   "rewrites": [

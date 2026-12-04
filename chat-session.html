@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Chat session test · Sussuri</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="/site.css?v=20261124a">
+<style>
+  /* The four-stage chat session, private test page (4 Dec 2026). Not linked from anywhere.
+     FIRST PASS: the engine as plain chat, to try the wording. The drawn screen (tabs, side panel,
+     phone strip, white menu) is the next piece of work and replaces this layout. */
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{background:#000;color:#fff;font-family:var(--font-jost);font-weight:300;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;height:100dvh;overflow:hidden;}
+  .top{flex:0 0 auto;display:flex;align-items:center;gap:24px;height:64px;padding:0 36px;border-bottom:1px solid var(--s-rule);}
+  .top .wm{font-family:'Poiret One',var(--font-jost);font-size:26px;letter-spacing:.12em;line-height:1;}
+  .lab{font-family:var(--font-mono);font-size:var(--s-lab);letter-spacing:.14em;text-transform:uppercase;color:var(--s-label);}
+  main{flex:1;min-height:0;display:flex;justify-content:center;overflow:hidden;}
+  .frame{width:100%;max-width:860px;display:none;flex-direction:column;min-height:0;padding:0 36px 40px;}
+  .frame.on{display:flex;}
+  .form{padding-top:64px;gap:22px;}
+  .form .fl{display:block;margin-bottom:10px;}
+  .in{width:100%;max-width:420px;height:54px;background:#000;border:1px solid var(--s-border);border-radius:8px;color:#fff;font-family:var(--font-jost);font-weight:300;font-size:20px;padding:12px 16px;outline:none;}
+  .in:focus{border-color:#fff;outline:0 !important;}
+  .small{font-size:var(--s-small);line-height:1.5;color:var(--s-label);max-width:560px;}
+  .err{font-size:var(--s-small);color:#fff;min-height:1.5em;}
+  .s-btn:disabled{opacity:.5;cursor:default;}
+  .linkbtn{background:none;border:0;padding:10px 0;color:var(--s-label);font-family:var(--font-mono);font-size:var(--s-lab);letter-spacing:.14em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;cursor:pointer;}
+
+  .now{flex:0 0 auto;display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 16px;padding:16px 0 14px;border-bottom:1px solid var(--s-rule);}
+  .now h1{font-family:'Poiret One',var(--font-jost);font-weight:400;font-size:28px;letter-spacing:.04em;line-height:1.1;}
+  .now .tag{font-family:var(--font-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;background:#fff;color:#000;border-radius:4px;padding:2px 6px;}
+  .now .tag:empty{display:none;}
+  .now .why{flex-basis:100%;font-size:var(--s-small);color:var(--s-text2);line-height:1.4;}
+  .pin{flex:0 0 auto;margin-top:16px;border:1px solid var(--s-border);border-radius:8px;padding:12px 16px;display:none;flex-direction:column;gap:8px;font-size:17px;line-height:1.45;max-height:38vh;overflow-y:auto;}
+  .pin.on{display:flex;}
+  .pin .t{font-weight:400;font-size:18px;color:#fff;}
+  .pin .g{color:#b4b4b4;white-space:pre-line;}
+  .pin .y{color:#fff;border-left:2px solid #fff;padding-left:12px;}
+  .pin .y b{font-weight:500;}
+  .thread{flex:1;min-height:0;overflow-y:auto;padding:28px 0 30px;display:flex;flex-direction:column;gap:22px;scrollbar-width:none;}
+  .thread::-webkit-scrollbar{display:none;}
+  .thread .s-sus{white-space:pre-line;}
+  .thread .wait{font-family:var(--font-mono);font-size:var(--s-lab);letter-spacing:.14em;text-transform:uppercase;color:var(--s-label);}
+  .thread .sup{align-self:flex-start;margin-top:-4px;}
+  .composer{flex:0 0 auto;display:flex;flex-direction:column;gap:10px;}
+  .above{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:38px;}
+  .paused{display:none;align-items:center;gap:14px;font-size:var(--s-small);color:var(--s-text2);}
+  .paused.on{display:flex;}
+  @media (max-width:1023px){
+    .top{height:56px;padding:0 20px;} .frame{padding:0 20px 20px;} .form{padding-top:36px;}
+    .in{max-width:none;font-size:17px;} .now h1{font-size:22px;} .pin{font-size:15.5px;} #enter{width:100%;}
+  }
+</style>
+</head>
+<body>
+<header class="top"><span class="wm">Sussuri</span><span class="lab">Chat session test</span></header>
+<main>
+  <form class="frame form on" id="gate" autocomplete="off">
+    <div><label class="lab fl" for="pc">Passcode</label><input class="in" id="pc" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div><label class="lab fl" for="fn">First name</label><input class="in" id="fn" type="text" maxlength="40" autocomplete="off">
+      <p class="small" style="margin-top:14px">This is a test of a new Sussuri chat session. It takes about fifteen minutes. If you close the page, you can come back to where you were.</p></div>
+    <div><button class="s-btn" id="enter" type="submit">Begin</button><p class="err" id="gateErr" role="alert" style="margin-top:12px"></p></div>
+  </form>
+
+  <div class="frame" id="chat">
+    <div class="now"><span class="lab" id="hLab"></span><h1 id="hTitle"></h1><span class="tag" id="hTag"></span><span class="why" id="hWhy"></span></div>
+    <div class="pin" id="pin"></div>
+    <div class="thread" id="thread" aria-live="polite"></div>
+    <div class="composer">
+      <div class="above">
+        <div class="paused" id="paused"><span id="pausedText"></span><button class="linkbtn" id="carry" type="button">Carry on</button></div>
+        <button class="linkbtn" id="again" type="button" style="margin-left:auto">Start a new session</button>
+      </div>
+      <div id="box"></div>
+    </div>
+  </div>
+</main>
+
+<script src="/site-chatbox.js?v=20261124a"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = 'sussuri:chat-session';          // only the session's id is kept on this device; the chat itself is saved on the server
+  var pass = '', sid = '', busy = false, wait = null, words = {};
+  function api(body) {
+    body.passcode = pass;
+    return fetch('/api/try', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (d) { d.status = r.status; return d; }); });
+  }
+  function esc(t) { return String(t || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var thread = $('thread');
+  var box = sussuriBox.mount($('box'), { placeholder: 'Type or tap the microphone to speak', onSend: send });
+
+  // ---- drawing what the server says the session looks like now ----
+  function draw(v) {
+    if (!v) return;
+    var stage = v.tabs.filter(function (t) { return t.state === 'on'; })[0];
+    $('hLab').textContent = (stage ? stage.n + ' ' + stage.name + ' · ' : '') + v.heading.label;
+    $('hTitle').textContent = v.heading.title; $('hTag').textContent = v.heading.tag;
+    $('hWhy').textContent = v.heading.why ? 'Why: ' + v.heading.why : '';
+    var p = $('pin');
+    if (v.pin) {
+      p.innerHTML = '<div class="t">' + esc((v.pin.num ? v.pin.num + '  ' : '') + v.pin.title) + '</div>' +
+        (v.pin.text ? '<div class="g">' + esc(v.pin.text) + '</div>' : '<div class="g">' + esc(v.pin.general) + '</div><div class="y">' + esc(v.pin.for_you).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>') + '</div>');
+    }
+    p.classList.toggle('on', !!v.pin);
+    pause(v.paused || v.stopped);
+  }
+  function pause(on) { box.off(on); $('paused').classList.toggle('on', on); $('pausedText').textContent = words.paused || 'The session is paused.'; if (!on) box.focus(); }
+  function waiting(on) {
+    if (wait) { wait.remove(); wait = null; }
+    if (on) { wait = document.createElement('div'); wait.className = 'wait'; wait.textContent = 'Reflecting'; thread.appendChild(wait); thread.scrollTop = thread.scrollHeight; }
+  }
+  function support() {
+    var a = document.createElement('a'); a.className = 's-btn o sup'; a.href = '/urgent'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Find support';
+    thread.appendChild(a); thread.scrollTop = thread.scrollHeight;
+  }
+  function fail(msg) { sussuriBox.msg(thread, 'sus', '(' + msg + ' Try again.)').className += ' fail'; }
+  function clearFails() { Array.prototype.forEach.call(thread.querySelectorAll('.fail'), function (x) { x.remove(); }); }
+
+  // ---- getting in: a saved session on this device is picked up where it was ----
+  $('gate').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var p = $('pc').value.trim(), n = $('fn').value.trim(), saved = null;
+    try { saved = localStorage.getItem(KEY); } catch (x) {}
+    if (!p) { $('gateErr').textContent = 'Please type the passcode.'; return; }
+    if (!n && !saved) { $('gateErr').textContent = 'Please type your first name.'; return; }
+    pass = p; $('enter').disabled = true; $('gateErr').textContent = '';
+    (saved ? api({ action: 's-load', id: saved }).then(function (d) { return d.status === 404 ? api({ action: 's-start', name: n || 'Tester' }) : d; }) : api({ action: 's-start', name: n }))
+      .then(function (d) {
+        if (!d.id) { $('gateErr').textContent = d.error || 'That passcode is not right.'; return; }
+        open(d);
+      }).catch(function () { $('gateErr').textContent = 'Could not connect. Please try again.'; })
+      .then(function () { $('enter').disabled = false; });
+  });
+  function open(d) {
+    sid = d.id; words = d.words || {};
+    try { localStorage.setItem(KEY, sid); } catch (x) {}
+    thread.innerHTML = '';
+    (d.messages || [{ who: 'sus', text: d.reply }]).forEach(function (m) { sussuriBox.msg(thread, m.who, m.text); });
+    $('gate').classList.remove('on'); $('chat').classList.add('on');
+    draw(d.view);
+  }
+  $('again').addEventListener('click', function () {
+    if (busy || !window.confirm('Start a new session? This one stays saved, but you will not come back to it on this device.')) return;
+    busy = true;
+    api({ action: 's-start', name: $('fn').value.trim() || 'Tester' }).then(function (d) { if (d.id) open(d); }).catch(function () {}).then(function () { busy = false; });
+  });
+
+  // ---- one turn ----
+  function turn(body, shownText) {
+    if (busy) return;
+    busy = true; box.busy(true);
+    if (shownText) sussuriBox.msg(thread, 'you', shownText);
+    waiting(true);
+    body.action = 's-turn'; body.id = sid;
+    api(body).then(function (d) {
+      waiting(false);
+      if (d.limit) { fail('That is all for this test today. Thank you for trying it.'); box.off(true); return; }
+      if (!d.reply) { if (shownText) { thread.lastChild && thread.lastChild.remove(); box.set(shownText); } fail(d.error || 'Sussuri could not answer just now.'); return; }
+      clearFails();
+      sussuriBox.msg(thread, 'sus', d.reply);
+      if (d.support) support();
+      draw(d.view);
+    }).catch(function () {
+      waiting(false); if (shownText) { thread.lastChild && thread.lastChild.remove(); box.set(shownText); } fail('Could not connect.');
+    }).then(function () { busy = false; box.busy(false); });
+  }
+  function send(text) { turn({ text: text }, text); }
+  $('carry').addEventListener('click', function () { $('paused').classList.remove('on'); turn({ resume: true }); });
+})();
+</script>
+</body>
+</html>

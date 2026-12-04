@@ -15,11 +15,13 @@ import crypto from "node:crypto";
 import chat from "./chat.js";
 import { SUPABASE_URL } from "./_gifts.js";
 import { TRY_PROMPT } from "./_try-prompt.js";
+import { begin, turn, view, words } from "./_session.js";
 
 export const config = { maxDuration: 60 };
 
 const PER_CHAT = 60;    // messages from the person in one conversation
 const PER_DAY = 300;    // messages a day across the whole test page
+const SESSION_MSGS = 120;   // messages from the person in one chat session (a session is about 25 to 30)
 
 function svc() {
   const k = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -88,6 +90,46 @@ export default async function handler(req, res) {
       if (!reply) return res.status(502).json({ error: "Sussuri could not answer just now." });
       // reply: what the person sees. raw: the same with its note, kept by the page only to send back next turn.
       return res.status(200).json({ reply, raw, support });
+    }
+
+    // ---- the four-stage chat session (/chat-session). The engine is api/_session.js; its wording is in api/_session/.
+    //   s-start  a new session: the opening statement         s-load  come back to a saved one
+    //   s-turn   one member message, or the Change button, or Carry on after a pause
+    if (b.action === "s-start" || b.action === "s-load" || b.action === "s-turn") {
+      const T = `${SUPABASE_URL}/rest/v1/try_sessions`;
+      const put = async (id, S) => {
+        const row = { id, updated_at: new Date().toISOString(), first_name: S.name, state: S, stage: view(S).stage, step: S.step, finished: S.mode === "done" };
+        const w = await fetch(T, { method: "POST", headers: { ...svc(), Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(row) });
+        if (!w.ok) { console.error("session save failed", w.status, await w.text()); throw new Error("save"); }
+      };
+      const shown = (S) => S.log.map((m) => ({ who: m.r === "s" ? "sus" : "you", text: m.t }));
+      if (b.action === "s-start") {
+        const id = crypto.randomUUID(), { S, reply } = begin(str(b.name, 60));
+        await put(id, S);
+        return res.status(200).json({ id, reply, view: view(S), words: words() });
+      }
+      const id = str(b.id, 40);
+      if (!/^[0-9a-f-]{36}$/.test(id)) return res.status(400).json({ error: "Unknown session." });
+      const g = await fetch(`${T}?id=eq.${id}&select=state`, { headers: svc() });
+      if (!g.ok) { console.error("session load failed", g.status, await g.text()); return res.status(500).json({ error: "The test page is not set up yet." }); }
+      const S0 = ((await g.json())[0] || {}).state;
+      if (!S0) return res.status(404).json({ error: "That session was not found." });
+      if (b.action === "s-load") return res.status(200).json({ id, messages: shown(S0), view: view(S0), words: words() });
+
+      const input = b.resume === true ? { resume: true } : typeof b.change === "string" ? { change: str(b.change, 4) } : { text: str(b.text, 6000) };
+      if (input.text === "") return res.status(400).json({ error: "Nothing to answer." });
+      if (S0.log.filter((m) => m.r === "m").length >= SESSION_MSGS) return res.status(200).json({ limit: true });
+      if (input.text) {
+        const c = await fetch(`${SUPABASE_URL}/rest/v1/rpc/try_count`, { method: "POST", headers: svc(), body: JSON.stringify({ lim: PER_DAY }) });
+        if (!c.ok) { console.error("try_count failed", c.status, await c.text()); return res.status(500).json({ error: "The test page is not set up yet." }); }
+        if ((await c.json()) !== true) return res.status(200).json({ limit: true });
+      }
+      let out;
+      try { out = await turn(S0, input); }
+      catch (e) { console.error("session turn failed", String(e).slice(0, 400)); return res.status(502).json({ error: "Sussuri could not answer just now." }); }
+      if (!out.reply) return res.status(400).json({ error: "Nothing to answer." });
+      await put(id, out.S);
+      return res.status(200).json({ reply: out.reply, support: !!out.support, view: view(out.S) });
     }
 
     if (b.action === "feedback") {
