@@ -39,6 +39,9 @@ The member said the last answer did not settle it. Ask, in one sentence, what is
 == dig ==
 The member has answered, but what they see here is not clear yet. Do not move on to the next question. Give one short warm line that takes in what they just said, in their own words. Then ask one open question that helps them look further at the same thing, aimed at what is still missing from what this answer needs. Two or three sentences in all. Never supply the answer, never put a likely answer inside the question, never tell them their reason, and stay with what is felt now. "I don't know" stays a fine answer.
 
+== offtrack ==
+The member has gone off what was asked, onto something else. In one short warm line, take in what they said and say that we'll come to that in a little while. Do not answer it or discuss it now. Then ask again, briefly, what was being asked.
+
 == nudge ==
 The member's reply did not answer what was asked. Ask it again in one plain sentence, without suggesting an answer. Remind them that "I don't know" is a fine answer.
 

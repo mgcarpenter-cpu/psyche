@@ -27,6 +27,9 @@ question: one question, one sentence, that ties the member's own part to this st
 == dig ==
 The member has answered, but only part of what was asked is there yet. Do not move on. Give one short warm line that takes in what they just said, in their own words. Then ask one open question for the part that is still missing. Two or three sentences in all. Do not suggest an answer and do not interpret.
 
+== offtrack ==
+The member has gone off what was asked, onto something else. In one short warm line, take in what they said and say that we'll come to that in a little while. Do not answer it or discuss it now. Then ask again, briefly, what was being asked.
+
 == sayback ==
 The member answered with a bare yes. Ask them, in one sentence, to put it in their own words: how they would say what this step looks like for them.
 

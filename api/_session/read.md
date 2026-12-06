@@ -5,7 +5,7 @@ kind
 - "question": the member is asking Sussuri something.
 - "change": the member wants to change something already written in a box, or says a read-back was not right.
 - "stop": the member wants to stop or pause the session.
-- "other": none of these.
+- "other": none of these, including when the member goes off onto something that is not what was asked.
 
 text
 - For an answer or a change: what the member said, as a short line for their box. Use their own words. Tidy only spelling and filler. Never add anything, never interpret, never soften or sharpen. One or two sentences at most.

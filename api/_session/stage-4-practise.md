@@ -27,6 +27,9 @@ The member has asked something outside the cards. Say plainly, in one sentence, 
 == not.yet ==
 The member said the last answer did not settle it. Ask, in one sentence, what is still unclear.
 
+== offtrack ==
+The member has gone off what was asked, onto something else. In one short warm line, take in what they said and say that we'll come to that in a little while. Do not answer it or discuss it now. Then ask again, briefly, what was being asked.
+
 == nudge ==
 The member's reply did not answer what was asked. Ask it again in one plain sentence.
 

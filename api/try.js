@@ -107,7 +107,7 @@ export default async function handler(req, res) {
       if (b.action === "s-start") {
         const id = crypto.randomUUID(), { S, reply } = begin(str(b.name, 60));
         await put(id, S);
-        return res.status(200).json({ id, reply, view: view(S), words: words() });
+        return res.status(200).json({ id, reply, messages: shown(S), view: view(S), words: words() });
       }
       const id = str(b.id, 40);
       if (!/^[0-9a-f-]{36}$/.test(id)) return res.status(400).json({ error: "Unknown session." });

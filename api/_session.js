@@ -212,7 +212,8 @@ export function begin(name) {
     ans: {}, cards: {}, changed: {}, scores: {}, parked: [], gaps: [],
     follow: 0, pending: null, changing: null, paused: false, flags: 0, log: [], started: Date.now()
   };
-  const reply = say(S, OPEN().statement + "\n\n" + OPEN().what);
+  say(S, OPEN().statement);                         // the opening statement stands on its own, above the first question
+  const reply = say(S, OPEN().what);
   return { S, reply };
 }
 
@@ -330,6 +331,12 @@ async function route(S, R, text, L) {
       S.follow++; S.pending = "q"; return write(S, L, sf()["question.this"]);
     }
     S.gaps.push({ step: S.step, q: text }); return write(S, L, sf()["question.outside"]);
+  }
+  // off onto something else while a question is waiting: note it, say we'll come to it, and ask again
+  const asked = card(S.step).sec, ph = phaseOf(S);
+  if (R.kind === "other" && !R.bare && sf().offtrack && asked[ph + ".read"]) {
+    S.parked.push({ step: S.step, what: text.slice(0, 300) });
+    return write(S, L, sf().offtrack + "\n\nWhat was being asked:\n" + (asked[ph] || ""));
   }
   return answer(S, R, text, L);
 }

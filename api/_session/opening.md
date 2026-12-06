@@ -1,5 +1,5 @@
 == statement ==
-I'm Sussuri, an AI. I'm not a counsellor or a psychologist. What I do is show you how your own mind works, one step at a time. You can bring something that's troubling you, or something you want to improve, develop or cultivate in yourself. I'll show you exactly where it fits, then give you the antidote or the skill for it, and a practice you can use straight away. It's built on teachings that work because they are built around truth. It takes about fifteen minutes, and you can stop whenever you like.
+I'm Sussuri, an AI, not a counsellor or a psychologist. I show you how your own mind works, one step at a time, and give you a practice you can use straight away. It takes about fifteen minutes, and you can stop whenever you like.
 
 == what ==
 So, what would you like to look at today? It can be something that weighs on you and keeps coming back, or something you want to improve.
