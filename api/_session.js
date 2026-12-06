@@ -67,6 +67,7 @@ const STEPS = [
   { id: "c1", stage: 4, phases: ["score"] },
   { id: "end", stage: 5, phases: ["open"] }
 ];
+const MAX_DIG = 4;
 const at = (id) => STEPS.findIndex((s) => s.id === id);
 const stepOf = (S) => STEPS[at(S.step)];
 const phaseOf = (S) => stepOf(S).phases[S.phase];
@@ -125,7 +126,7 @@ const READ = obj({
   kind: pick("answer", "question", "change", "stop", "other"), text: str, bare: bool, agrees: pick("yes", "no", "unclear"),
   dont_know: bool, nothing_more: bool, harsh: bool, about: pick("this", "later", "outside", "none"),
   box: pick("d1", "d2", "d3", "d4", "d5", "none"), score: { type: "integer" },
-  sort: pick("pattern", "practical", "trivial", "cultivate", "loss", "none"), wants_session: bool
+  sort: pick("pattern", "practical", "trivial", "cultivate", "loss", "none"), wants_session: bool, enough: bool
 });
 const CARD = obj({ general: str, for_you: str, summary: str, yours: str, question: str });
 const ANTIDOTE = obj({ line: str, short: str });
@@ -174,11 +175,14 @@ async function write(S, L, directive, opens) {
 async function read(S, text, L) {
   const st = stepOf(S), ph = phaseOf(S);
   const hint = st.stage >= 1 && st.stage <= 4 && st.id !== "c1" ? card(st.id).sec[ph + ".read"] : "";
+  const digs = st.stage === 1 && ph === "ask" && !S.changing, part = digs && S.part ? S.part[st.id + ".ask"] : "";
   const boxes = ["d1", "d2", "d3", "d4", "d5"].filter((b) => S.ans[b + ".ask"]).map((b) => b + " " + LABELS[b + ".ask"] + ": " + S.ans[b + ".ask"]).join("\n");
   const user =
     "Where the session is: " + (S.mode === "chat" ? "ordinary chat, outside the guided session" : where(S)) + "\n" +
     'Sussuri just said: "' + lastSaid(S) + '"\n' +
     "Note on how to write the text for this step: " + (S.changing ? "The new wording for the box, in their words." : hint || "none") + "\n" +
+    "What the box needs before the session moves on: " + (digs ? card(st.id).sec.enough || "none" : "none") + "\n" +
+    "Already gathered for this box: " + (part || "(nothing)") + "\n" +
     "Sort what they have brought: " + (S.step === "o1" && S.mode === "session" ? "yes" : "no") + "\n" +
     "Boxes filled so far:\n" + (boxes || "(none)") + "\n\n" +
     'The member\'s message: "' + text + '"';
@@ -363,6 +367,19 @@ async function answer(S, R, text, L) {
     if (R.agrees === "no" && !R.text) return write(S, L, sf.nudge);
     S.ans[key] = /^when\b/i.test(R.text) ? R.text : S.line; S.last = key;
     return nextStep(S, L, opens);
+  }
+  // Describe: stay with one thing, asking further, until the picture of it is full (four follow-ups at most)
+  if (st.stage === 1 && ph === "ask") {
+    S.part = S.part || {}; S.dig = S.dig || {};
+    const had = S.part[key] || "", n = S.dig[key] || 0, got = R.text && !R.bare ? R.text : "";
+    if (!got && !had) return write(S, L, kind + sf.nudge + "\n\nThe question:\n" + (c[ph] || ""));
+    const full = got || had;
+    if (got && !R.enough && !R.dont_know && n < MAX_DIG) {
+      S.part[key] = full; S.dig[key] = n + 1;
+      return write(S, L, kind + sf.dig + "\n\nWhat this box needs:\n" + (c.enough || "") + "\n\nGathered for it so far, in their words:\n" + full);
+    }
+    delete S.part[key]; save(full);
+    return nextStep(S, L, opens, kind);
   }
   // a step that writes the answer down
   if (R.text && !(R.bare && ph !== "feel")) save(R.text);

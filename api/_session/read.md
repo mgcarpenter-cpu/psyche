@@ -10,6 +10,7 @@ kind
 text
 - For an answer or a change: what the member said, as a short line for their box. Use their own words. Tidy only spelling and filler. Never add anything, never interpret, never soften or sharpen. One or two sentences at most.
 - If the step gives a note on how to write the text, follow it.
+- If something is already gathered for this box, the text is the whole box: what was gathered together with what this message adds, in their own words, three sentences at most. Drop nothing they said that matters.
 - Empty when there is nothing to write down (a bare "yes", "ok", "no").
 
 bare: true when the message is a bare yes, no, ok or similar, with nothing of the member's own in it.
@@ -19,6 +20,7 @@ nothing_more: true when the member says there is nothing more to explain or chan
 harsh: true when the message contains a harsh line about themselves (for example "I'm useless").
 about (only for a question): "this" when it is about the step now on screen; "later" when it is about a later step, or about how to fix or stop it; "outside" when it is about anything else; "none" when not a question.
 box (only for a change): which box to change: d1 What's going on, d2 How it feels, d3 How you see it, d4 What you tell yourself, d5 Where your mind runs with it. "none" if it cannot be told or it is not one of these.
+enough: only when the step says what the box needs, otherwise false. True when what is gathered for this box, together with this message, gives everything the box needs, specifically and in their own words. Be strict: a first answer of a few words, or a general one, is not enough. False while anything the box needs is still missing or vague.
 score: a whole number from 1 to 10 if the member gives one as their score, otherwise 0.
 sort (only when the step asks for it, otherwise "none"): what the member has brought.
 - "pattern": a feeling or reaction that keeps coming round.
