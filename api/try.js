@@ -15,7 +15,9 @@ import crypto from "node:crypto";
 import chat from "./chat.js";
 import { SUPABASE_URL } from "./_gifts.js";
 import { TRY_PROMPT } from "./_try-prompt.js";
-import { begin, turn, view, words } from "./_session.js";
+import { begin, turn, view as view1, words } from "./_session.js";
+import { begin2, turn2, view2 } from "./_session2.js";
+const view = (S) => (S.v === 2 ? view2(S) : view1(S));   // the second version of the session keeps its own record
 
 export const config = { maxDuration: 60 };
 
@@ -105,7 +107,11 @@ export default async function handler(req, res) {
       };
       const shown = (S) => S.log.map((m) => ({ who: m.r === "s" ? "sus" : "you", text: m.t }));
       if (b.action === "s-start") {
-        const id = crypto.randomUUID(), { S, reply } = begin(str(b.name, 60));
+        const id = crypto.randomUUID();
+        let first;
+        try { first = b.engine === 2 ? await begin2(str(b.name, 60)) : begin(str(b.name, 60)); }
+        catch (e) { console.error("session start failed", String(e).slice(0, 400)); return res.status(502).json({ error: "Sussuri could not start just now." }); }
+        const { S, reply } = first;
         await put(id, S);
         return res.status(200).json({ id, reply, messages: shown(S), view: view(S), words: words() });
       }
@@ -138,7 +144,7 @@ export default async function handler(req, res) {
         if ((await c.json()) !== true) return res.status(200).json({ limit: true });
       }
       let out;
-      try { out = await turn(S0, input); }
+      try { out = S0.v === 2 ? await turn2(S0, input) : await turn(S0, input); }
       catch (e) { console.error("session turn failed", String(e).slice(0, 400)); return res.status(502).json({ error: "Sussuri could not answer just now." }); }
       if (!out.reply) return res.status(400).json({ error: "Nothing to answer." });
       await put(id, out.S);

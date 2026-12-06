@@ -199,7 +199,8 @@
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var KEY = 'sussuri:chat-session';          // only the session's id is kept on this device; the chat itself is saved on the server
+  var V2 = /[?&]v=2\b/.test(location.search);     // ?v=2 is the second version: the model runs the conversation
+  var KEY = 'sussuri:chat-session' + (V2 ? ':2' : '');          // only the session's id is kept on this device; the chat itself is saved on the server
   var pass = '', sid = '', name = '', busy = false, wait = null, words = {}, last = null;
   var wide = window.matchMedia('(min-width:1024px)');
   var opened = {};                            // boxes the person opened or closed by hand, by id
@@ -295,7 +296,7 @@
     if (!p) { $('gateErr').textContent = 'Please type the passcode.'; return; }
     if (!n && !saved) { $('gateErr').textContent = 'Please type your first name.'; return; }
     pass = p; name = n || 'Tester'; $('enter').disabled = true; $('gateErr').textContent = '';
-    (saved ? api({ action: 's-load', id: saved }).then(function (d) { return d.status === 404 ? api({ action: 's-start', name: name }) : d; }) : api({ action: 's-start', name: name }))
+    (saved ? api({ action: 's-load', id: saved }).then(function (d) { return d.status === 404 ? api({ action: 's-start', name: name, engine: V2 ? 2 : 1 }) : d; }) : api({ action: 's-start', name: name, engine: V2 ? 2 : 1 }))
       .then(function (d) {
         if (!d.id) { $('gateErr').textContent = d.error || 'That passcode is not right.'; return; }
         open(d);
@@ -315,7 +316,7 @@
   function fresh() {
     if (busy) return;
     busy = true;
-    api({ action: 's-start', name: name }).then(function (d) { if (d.id) open(d); }).catch(function () {}).then(function () { busy = false; });
+    api({ action: 's-start', name: name, engine: V2 ? 2 : 1 }).then(function (d) { if (d.id) open(d); }).catch(function () {}).then(function () { busy = false; });
   }
   $('again').addEventListener('click', function () { if (window.confirm('Start a new session? This one stays saved, but you will not come back to it on this device.')) fresh(); });
   $('again2').addEventListener('click', fresh);

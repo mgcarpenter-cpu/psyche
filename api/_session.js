@@ -92,13 +92,13 @@ const MODELS = () => ({
 const noEmoji = (t) => t.replace(/(?![©®™])[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}]/gu, "").replace(/[ \t]{2,}/g, " ");
 
 // One call to Claude. With a schema it gives back the parsed object; without, the text.
-export async function claude({ model, system, user, schema, max_tokens = 3000 }) {
+export async function claude({ model, system, user, schema, max_tokens = 3000, effort = "low" }) {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) throw new Error("API key not configured");
   const base = { "Content-Type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" };
   const post = (body, headers) => fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers, body: JSON.stringify(body) });
   const messages = [{ role: "user", content: user }];
-  const body = { model, max_tokens, system, messages, output_config: { effort: "low" } };
+  const body = { model, max_tokens, system, messages, output_config: { effort } };
   const headers = { ...base };
   if (schema) body.output_config.format = { type: "json_schema", schema };
   // the newest models can decline a request; this lets the API hand a declined one to its fallback model
@@ -487,3 +487,6 @@ export function words() {
   const f = file("feedback.md").sec;
   return { paused: SAFE().paused, feedback: [f.q1, f.q2, f.q3, f.q4], share: f.share, thanks: f.thanks, intro: f.intro };
 }
+
+// shared with the plan-led version of the session (api/_session2.js)
+export { file, card, noEmoji, unsafe, LABELS, STAGE_FILES, OPEN, SAFE, MODELS };
