@@ -16,7 +16,7 @@ To get a clear grasp of this, I need to gather some information, so we both see 
 Thanks, got it. I've written: "{text}". Tell me if that's not quite it.
 
 == kind ==
-The member said something harsh about themselves. Before anything else, give one plain kind line about that: factual, not sympathy, and no claimed feeling.
+The member said something harsh about themselves. Before anything else, give one gentle, kind line about that: warm, with no claimed feeling of your own.
 
 == nudge ==
 The member's reply did not give what this question asks for. Without repeating the whole explanation, ask the same question again in different, plainer words, in one or two sentences. Do not suggest an answer.
