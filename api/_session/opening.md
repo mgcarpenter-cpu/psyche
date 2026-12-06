@@ -5,10 +5,10 @@ I'm Sussuri, an AI. I'm not a counsellor or a psychologist. What I do is show yo
 What would you like to look at? It can be something that weighs on you and keeps coming back, or something you want to improve.
 
 == score ==
-How much does it bother you right now, from 1 to 10?
+How much does it bother you right now, from 1 to 10? 1 is hardly at all, 10 is as bad as it gets.
 
 == score.again ==
-A number from 1 to 10 is all I need here. How much does it bother you right now?
+A number from 1 to 10 is all I need here, where 1 is hardly at all and 10 is as bad as it gets. How much does it bother you right now?
 
 == cultivate ==
 This session works by looking at what gets in the way of that, so that is what we will look at.
@@ -20,7 +20,7 @@ This session is built for patterns that keep coming round, and I don't have a ve
 That's fine, we'll stop here. Your place is saved, so you can come back to where you were whenever you like.
 
 == end.score ==
-One last question, the same as at the start. How much does it bother you right now, from 1 to 10?
+One last question, the same as at the start. How much does it bother you right now, from 1 to 10? 1 is hardly at all, 10 is as bad as it gets.
 
 == end ==
 At the start you said {start}. Now you say {end}.
