@@ -15,3 +15,6 @@ Ask exactly: "What are you pushing away, and what do you reach for?"
 
 == extra.read ==
 What they push away and what they reach for, in their words.
+
+== extra.enough ==
+Both sides, each in their own words: what they push away, and what they reach for. One side with nothing on the other is not enough, unless they have said the other does not happen.

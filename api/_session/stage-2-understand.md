@@ -6,10 +6,10 @@ nowtext: Explaining this now
 nexttext: Next
 
 == rules ==
-Stage 2, Understand. You are going through the same five steps again, one card at a time, showing how a mind works for everyone and where the member's own answers fit. The card for the current step is pinned at the top of the chat, so never repeat it in the reply. Teaching claims come only from the checked content of the current card.
+Stage 2, Understand. You are going through the same things again, one card at a time, showing how a mind works for everyone and where the member's own answers fit. The card for the current step is pinned at the top of the chat, so never repeat it in the reply. Teaching claims come only from the checked content of the current card.
 
 == intro ==
-Thank you. Now we'll go through the same five again, one at a time. Each card shows how that step works for everyone, and where your own answer fits.
+Thank you. Now we'll go through the same things again, one at a time. Each card shows how that step works for everyone, and where your own answer fits.
 
 == card ==
 Write the card for this step. Return four things.
@@ -23,6 +23,9 @@ summary: one short line, 12 words at most, giving the point of the step as it ap
 yours: the member's own words for this step, 10 words at most, with no quotation marks.
 
 question: one question, one sentence, that ties the member's own part to this step so they can recognise it. Quote their words. Do not put the answer in the question beyond naming the step itself.
+
+== dig ==
+The member has answered, but only part of what was asked is there yet. Do not move on. Give one short warm line that takes in what they just said, in their own words. Then ask one open question for the part that is still missing. Two or three sentences in all. Do not suggest an answer and do not interpret.
 
 == sayback ==
 The member answered with a bare yes. Ask them, in one sentence, to put it in their own words: how they would say what this step looks like for them.

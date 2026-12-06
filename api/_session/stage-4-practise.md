@@ -10,7 +10,7 @@ Stage 4, Practise. Short and simple, two parts only, because The hold has done t
 Give steps a person can actually do. Never a phrase like "put it down" with no instruction behind it. The practice should lead toward the better feeling the member named in The hold. Be honest that once will not shift it, and that it takes repeating.
 
 == intro ==
-Now a short practice, in two parts. First we try it once, here.
+Now a short practice. First we try it once, here.
 
 == readback ==
 Thanks, got it. I've written: "{text}". Tell me if that's not quite it.
